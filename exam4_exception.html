@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>امتحان: أسلوب الاستثناء</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Tajawal',sans-serif;}
+body{background:linear-gradient(to right,#dbe6f7,#a7c8e9);color:#1c2a39;padding:20px;}
+.container{max-width:900px;margin:20px auto;text-align:center;}
+.page{display:none;padding:30px;background:#fff;border-radius:20px;box-shadow:0 8px 20px rgba(0,0,0,0.2);}
+.page.active{display:block;}
+input,select,button{width:100%;padding:14px;margin:10px 0;border-radius:10px;border:1px solid #7da2ce;font-size:16px;}
+button{background:linear-gradient(to right,#0b3d91,#1cc88a);color:#fff;border:none;font-weight:bold;cursor:pointer;transition:.3s;}
+button:hover{transform:translateY(-2px);box-shadow:0 6px 12px rgba(0,0,0,0.2);}
+.option{padding:15px;margin:10px 0;border-radius:10px;border:1px solid #7da2ce;background:#f8faff;cursor:pointer;text-align:right;}
+.option:hover{background:#d0e6ff;border-color:#0b3d91;}
+.option.selected{background:#0b3d91;color:#fff;font-weight:bold;}
+.bar-container{height:15px;width:100%;background:#ecf0f1;border-radius:8px;overflow:hidden;margin:15px 0;}
+#pb,#tpb{height:100%;width:0%;background:linear-gradient(to right,#0b3d91,#1cc88a);transition:width .5s;}
+.result-box{padding:30px;background:linear-gradient(135deg,#6976b4,#a8abd1);border-radius:25px;box-shadow:0 8px 20px rgba(0,0,0,0.25);color:#fff;}
+.nav-buttons{display:flex;gap:15px;margin-top:20px;}
+.nav-buttons button{flex:1;}
+#q{white-space:pre-wrap;line-height:1.6;margin-bottom:20px;font-size:1.2rem;}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- صفحة البداية -->
+<div class="page active" id="startPage">
+<h2 style="color:red;">امتحان شامل</h2>
+<p>أدخل بياناتك لبدء الامتحان</p>
+
+<input type="text" id="studentName" placeholder="اكتب اسمك هنا">
+
+<select id="studentGrade">
+<option value="stsec1">الصف الأول الثانوي</option>
+</select>
+
+<button onclick="S()">ابدأ الامتحان</button>
+</div>
+
+
+<!-- صفحة الامتحان -->
+<div class="page" id="quizPage">
+
+<h3 id="qc"></h3>
+
+<div class="bar-container"><div id="pb"></div></div>
+<div class="bar-container"><div id="tpb"></div></div>
+
+<p id="q"></p>
+
+<div id="options">
+<div class="option" id="o1" onclick="sel(0)"></div>
+<div class="option" id="o2" onclick="sel(1)"></div>
+<div class="option" id="o3" onclick="sel(2)"></div>
+<div class="option" id="o4" onclick="sel(3)"></div>
+</div>
+
+<div class="nav-buttons">
+<button onclick="prv()">السابق</button>
+<button onclick="nxt()">التالي</button>
+</div>
+
+<!-- ✅ زر الإنهاء مخفي من البداية -->
+<button id="endBtn" onclick="end()" style="display:none;">إنهاء الامتحان</button>
+
+<p>الوقت المتبقي: <span id="t">20:00</span></p>
+
+<span id="g" style="display:none;"></span>
+
+</div>
+
+
+<!-- صفحة النتيجة -->
+<div class="page" id="resultPage">
+<div class="result-box">
+<h1>انتهى الامتحان!</h1>
+<h4>أهلاً بك <span id="n"></span></h4>
+<h4>درجتك هي: <span id="fs"></span> من <span id="tq"></span></h4>
+
+<div id="dr" style="text-align:right;margin-top:20px;"></div>
+
+<button onclick="location.reload()">العودة للبداية</button>
+</div>
+</div>
+
+</div>
+
+<script>
+
+let questionsByGrade = {
+stsec1: [
+{
+    "q": "لا أَقْتَنِي الكتب إلا ظمأً إلى المعرفة . إعراب كلمة \" ظماً \" في العبارة السابقة :",
+    "o": [
+      "حال",
+      "تمييز",
+      "مفعول لأجله",
+      "مستثنى"
+    ],
+    "a": "مفعول لأجله"
+  },
+  {
+    "q": "نقدر الجميع ...... أعدائنا . ميز - مما يلي - أداة الاستثناء المناسبة لملء الفراغ في المقولة السابقة.",
+    "o": [
+      "إلا",
+      "ما عدا",
+      "ما خلا",
+      "حاشا"
+    ],
+    "a": "حاشا"
+  },
+  {
+    "q": "قال تعالى: \" وَمَا عَلَى الرَّسُولِ إِلَّا الْبَلَاغُ الْمُبِين \". إعراب كلمة \" البلاغ \" في الآية السابقة :",
+    "o": [
+      "مستثنى منصوب",
+      "مضاف إليه مجرور",
+      "خبر مرفوع",
+      "مبتدأ مؤخر مرفوع"
+    ],
+    "a": "مبتدأ مؤخر مرفوع"
+  },
+  {
+    "q": "قال تعالى: \" وَمَا أَرْسَلْنَاكَ إِلَّا رَحْمَةً لِلْعَالَمِينَ \". إعراب كلمة \" رَحْمَةً \" في الآية السابقة :",
+    "o": [
+      "مستثنى",
+      "حال",
+      "مفعول به ثان",
+      "مفعول لأجله"
+    ],
+    "a": "مفعول لأجله"
+  },
+  {
+    "q": "ما قرأته مفيد إلا القليل منه . إعراب كلمة \" القليل \" في العبارة السابقة :",
+    "o": [
+      "مستثني منصوب",
+      "بدل منصوب",
+      "مفعول به منصوب",
+      "الأولى والثانية"
+    ],
+    "a": "مستثني منصوب"
+  },
+  {
+    "q": "قال الشاعر : إذا كنت ذا عقل صحيح فلا يكن عشيرك إلا كل من كان ذا عقل. إعراب كلمة \" كل \" في البيت السابق :",
+    "o": [
+      "مستثني منصوب",
+      "مفعول به منصوب",
+      "خبر يكن منصوب",
+      "مضاف إليه مجرور"
+    ],
+    "a": "خبر يكن منصوب"
+  },
+  {
+    "q": "الحياة ما هي إلا مواقف يتعلمها الإنسان . إعراب كلمة \" مواقف \" في العبارة السابقة :",
+    "o": [
+      "مستثني منصوب",
+      "بدل منصوب",
+      "خبر مرفوع",
+      "بدل مرفوع"
+    ],
+    "a": "خبر مرفوع"
+  },
+  {
+    "q": "ما حضر من الطلاب إلا ............ أكمل العبارة السابقة :",
+    "o": [
+      "طالباً",
+      "طالبُ",
+      "طالبٍ",
+      "طالباً أو طالبُ"
+    ],
+    "a": "طالبُ"
+  },
+  
+  {
+    "q": "لا يخشى العدو من الخصوم إلا الأقوياء. إعراب كلمة \"الأقوياء\" في العبارة السابقة :",
+    "o": [
+      "مستثنى منصوب",
+      "بدل مرفوع",
+      "فاعل مرفوع",
+      "مفعول به منصوب"
+    ],
+    "a":  "فاعل مرفوع"
+  },
+  {
+    "q": "ما جاء من الطلاب أحد إلا أسامة . نوع أسلوب الاستثناء في العبارة السابقة :",
+    "o": [
+      "تام مثبت",
+      "تام منفي",
+      "ناقص مثبت",
+      "ناقص منفي"
+    ],
+    "a": "تام منفي"
+  },
+
+
+
+  {
+    "q": "قال الشاعر: لا يرفع الضيف عينا في منازلنا إلا إلى ضاحك منا ومبتسم. حدد مما يلي الصفة المكنى عنها في البيت السابق:",
+    "o": [
+      "الرفعة والشرف",
+      "السرور",
+      "الكرم وحسن الاستقبال",
+      "الغنى"
+    ],
+    "a": "الكرم وحسن الاستقبال"
+  },
+  {
+    "q": "قال المتنبي يمدح سيف الدولة لانتصاره على الروم: تمر بك الأبطال كلمى هزيمة ووجهك وضاح وثغرك باسم. حدد مما يلي المكنى عنه في الشطر الثاني من البيت السابق:",
+    "o": [
+      "البهجة والسرور",
+      "الثقة بالنصر",
+      "الاستخفاف بالعدو",
+      "الصبر الجميل"
+    ],
+    "a": "الثقة بالنصر"
+  },
+  {
+    "q": "قال البارودي يرثي زوجته: أعزز علي بأن أراك رهينة في جوف أغبر قاتم الأسداد. استنتج مما يلي اللون البياني في قوله: «أغبر قاتم الأسداد»:",
+    "o": [
+      "كناية عن صفة - اليأس",
+      "كناية عن صفة - النظرة السوداوية",
+      "كناية عن موصوف - القبر",
+      "كناية عن موصوف - الموت"
+    ],
+    "a": "كناية عن موصوف - القبر"
+  },
+  {
+    "q": "قال حافظ إبراهيم على لسان اللغة العربية ينعى حظها بين أبنائها: سقى الله في بطن الجزيرة أعظما يعز عليها أن تلين قناتي. حدد مما يلي نوع الصورة البيانية في قوله: «تلين قناتي»:",
+    "o": [
+      "كناية عن صفة - الضعف",
+      "كناية عن موصوف - اللغة العربية",
+      "كناية عن صفة - الرحمة",
+      "كناية عن نسبة اللين إلى قناته"
+    ],
+    "a": "كناية عن صفة - الضعف"
+  },
+  {
+    "q": "قال البحتري: أوما رأيت المجد ألقى رحله في آل طلحة ثم لم يتحول. ميز مما يلي اللون البياني في البيت السابق:",
+    "o": [
+      "كناية عن صفة - الرفعة",
+      "كناية عن صفة - قوة آل طلحة",
+      "كناية عن نسبة الشرف إلى آل طلحة",
+      "كناية عن موصوف - سلطان الخلافة"
+    ],
+    "a": "كناية عن نسبة الشرف إلى آل طلحة"
+  },
+
+
+
+  {
+    "q": "قال الخليفة المأمون لأهل خراسان: «ليكن أول ما تتعهدون به أنفسكم وتثابرون عليه من مصالح آدبكم تناصف الحق بينكم بتقديم أهل الفضائل والآثار المحمودة منكم وتفخيم أمرهم». ميز مما يلي الفن النثري الذي يندرج تحته النص السابق:",
+    "o": [
+      "الوصية",
+      "الخطابة",
+      "الرسائل الديوانية",
+      "الرسائل الوصفية"
+    ],
+    "a": "الخطابة"
+  },
+  {
+    "q": "قال أبو نواس: لا يرقأ الله عيني من بكى حجرًا ولا شفى وجد من يصبو إلى وتد. استنتج من البيت سمة فنية في بناء القصيدة العباسية:",
+    "o": [
+      "بدء القصيدة ببكاء الأطلال",
+      "مخالفة القدماء في بكاء الأطلال",
+      "الحرص على التصريع",
+      "الاعتماد على الأسلوب الخبري"
+    ],
+    "a": "مخالفة القدماء في بكاء الأطلال"
+  },
+
+
+{
+  "q": "وكان مالك يضمر في قرارة نفسه إحساسًا بالمعرة من أن يعطي ابنته لعنترة وإن كان فارس قومه وحاميهم، وما كان مثله ليصهر إلى رجل ولدته زبيبة الأمة فيمزج دماءه بدماء عبد، وإن كان ذلك عنترة الفارس ابن أخيه شداد. استنتج من الفقرة ملمحًا من ملامح شخصية مالك بن قراد:",
+  "o": [
+    "عنصريته",
+    "همجيته",
+    "حبه لابنته",
+    "عصبيته القبلية"
+  ],
+  "a": "عنصريته"
+},
+
+
+  {
+    "q": "«المُهَذَّبُ هُوَ الأَعْلَى قَدْرًا» حول الجملة السابقة لجمع المؤنث:",
+    "o": [
+      "المُهَذَّبات هُنَّ العُلَييات قَدْرًا",
+      "المُهَذَّبات هُنَّ العُلَيَات قَدْرًا",
+      "المُهَذَّبات هُنَّ الأَعْلَوْن قَدْرًا",
+      "المُهَذَّبات هُنَّ الأَعْلِين قَدْرًا"
+    ],
+    "a": "المُهَذَّبات هُنَّ العُلَييات قَدْرًا"
+  },
+  {
+    "q": "قال تعالى: ﴿وَآخَرُونَ مُرْجَوْنَ لِأَمْرِ اللَّهِ إِمَّا يُعَذِّبُهُمْ وَإِمَّا يَتُوبُ عَلَيْهِمْ﴾ [التوبة: ١٠٦]. حدد مما يلي ما حدث عند جمع الاسم المقصور في الآية الكريمة:",
+    "o": [
+      "حذفت الألف وأُضيفت علامة الجمع",
+      "قلبت الألف واواً وأُضيفت علامة الجمع",
+      "قلبت الألف واواً وأُدغمت في واو الجمع",
+      "بقيت الألف وأُضيفت علامة الجمع"
+    ],
+    "a": "حذفت الألف وأُضيفت علامة الجمع"
+  }
+]
+};
+
+let qz=[],ans=[],i=0,t;
+
+function S(){
+let name=document.getElementById("studentName").value.trim();
+if(name===""){alert("اكتب اسمك");return;}
+
+if(localStorage.getItem("done_"+name)==="finished"){
+alert("لقد أكملت الاختبار بالفعل");
+return;
+}
+
+localStorage.setItem("done_"+name,"started");
+
+let grade=document.getElementById("studentGrade").value;
+qz=questionsByGrade[grade];
+
+document.getElementById("n").innerText=name;
+document.getElementById("g").innerText=grade;
+
+document.getElementById("startPage").classList.remove("active");
+document.getElementById("quizPage").classList.add("active");
+
+i=0;ans=[];
+showQuestion();
+startTimer();
+}
+
+function showQuestion(){
+
+let q=qz[i];
+document.getElementById("q").innerText=q.q;
+document.getElementById("qc").innerText="السؤال "+(i+1)+" من "+qz.length;
+
+for(let j=0;j<4;j++){
+let el=document.getElementById("o"+(j+1));
+el.innerText=q.o[j];
+el.classList.remove("selected");
+if(ans[i]===q.o[j])el.classList.add("selected");
+}
+
+document.getElementById("pb").style.width=((i+1)/qz.length*100)+"%";
+
+// ✅ زر الإنهاء يظهر فقط في آخر سؤال
+if(i === qz.length - 1){
+document.getElementById("endBtn").style.display="block";
+}else{
+document.getElementById("endBtn").style.display="none";
+}
+
+}
+
+function sel(idx){
+ans[i]=qz[i].o[idx];
+for(let j=1;j<=4;j++)
+document.getElementById("o"+j).classList.remove("selected");
+
+document.getElementById("o"+(idx+1)).classList.add("selected");
+}
+
+function nxt(){
+if(i<qz.length-1){
+i++;
+showQuestion();
+}
+}
+
+function prv(){
+if(i>0){
+i--;
+showQuestion();
+}
+}
+
+function startTimer(){
+let total=20*60;
+let time=total;
+
+t=setInterval(function(){
+let m=Math.floor(time/60);
+let s=time%60;
+if(s<10)s="0"+s;
+
+document.getElementById("t").innerText=m+":"+s;
+document.getElementById("tpb").style.width=((total-time)/total*100)+"%";
+
+if(time<=0){
+clearInterval(t);
+end();
+}
+time--;
+},1000);
+}
+
+function end(){
+clearInterval(t);
+
+document.getElementById("quizPage").classList.remove("active");
+document.getElementById("resultPage").classList.add("active");
+
+let score=0,r="<ul>";
+
+for(let x=0;x<qz.length;x++){
+let ua=ans[x]||"لم تجب";
+let ca=qz[x].a;
+let ok=(ua===ca);
+if(ok)score++;
+
+r+=`<li>${ok?"☑":"✖"} سؤال ${x+1}: ${ua} - الإجابة الصحيحة: ${ca}</li>`;
+}
+
+r+="</ul>";
+
+document.getElementById("fs").innerText=score;
+document.getElementById("tq").innerText=qz.length;
+document.getElementById("dr").innerHTML=r;
+
+let name=document.getElementById("n").innerText;
+let grade=document.getElementById("g").innerText;
+
+localStorage.setItem("done_"+name,"finished");
+
+sendToGoogleForm(name,grade,score);
+}
+
+function sendToGoogleForm(name,grade,score){
+
+let formURL="https://docs.google.com/forms/d/e/1FAIpQLSdZYAOUIZDxylTQygJNRL-YoLQpq0360IY0cQ8F2Gx_Tag9xw/formResponse";
+
+let form=document.createElement("form");
+form.method="POST";
+form.action=formURL;
+form.target="hidden_iframe";
+
+form.innerHTML=`
+<input name="entry.1700652289" value="${name}">
+<input name="entry.982489865" value="${grade}">
+<input name="entry.619258351" value="${score}">
+`;
+
+document.body.appendChild(form);
+
+let iframe=document.createElement("iframe");
+iframe.name="hidden_iframe";
+iframe.style.display="none";
+document.body.appendChild(iframe);
+
+form.submit();
+
+document.body.removeChild(form);
+
+alert("تم إرسال درجتك بنجاح");
+}
+
+</script>
+
+</body>
+</html>

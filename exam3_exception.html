@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>امتحان: أسلوب الاستثناء</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Tajawal',sans-serif;}
+body{background:linear-gradient(to right,#dbe6f7,#a7c8e9);color:#1c2a39;padding:20px;}
+.container{max-width:900px;margin:20px auto;text-align:center;}
+.page{display:none;padding:30px;background:#fff;border-radius:20px;box-shadow:0 8px 20px rgba(0,0,0,0.2);}
+.page.active{display:block;}
+input,select,button{width:100%;padding:14px;margin:10px 0;border-radius:10px;border:1px solid #7da2ce;font-size:16px;}
+button{background:linear-gradient(to right,#0b3d91,#1cc88a);color:#fff;border:none;font-weight:bold;cursor:pointer;transition:.3s;}
+button:hover{transform:translateY(-2px);box-shadow:0 6px 12px rgba(0,0,0,0.2);}
+.option{padding:15px;margin:10px 0;border-radius:10px;border:1px solid #7da2ce;background:#f8faff;cursor:pointer;text-align:right;}
+.option:hover{background:#d0e6ff;border-color:#0b3d91;}
+.option.selected{background:#0b3d91;color:#fff;font-weight:bold;}
+.bar-container{height:15px;width:100%;background:#ecf0f1;border-radius:8px;overflow:hidden;margin:15px 0;}
+#pb,#tpb{height:100%;width:0%;background:linear-gradient(to right,#0b3d91,#1cc88a);transition:width .5s;}
+.result-box{padding:30px;background:linear-gradient(135deg,#6976b4,#a8abd1);border-radius:25px;box-shadow:0 8px 20px rgba(0,0,0,0.25);color:#fff;}
+.nav-buttons{display:flex;gap:15px;margin-top:20px;}
+.nav-buttons button{flex:1;}
+#q{white-space:pre-wrap;line-height:1.6;margin-bottom:20px;font-size:1.2rem;}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- صفحة البداية -->
+<div class="page active" id="startPage">
+<h2>امتحان: الكناي </h2>
+<p>أدخل بياناتك لبدء الامتحان</p>
+
+<input type="text" id="studentName" placeholder="اكتب اسمك هنا">
+
+<select id="studentGrade">
+<option value="stsec1">الصف الأول الثانوي</option>
+</select>
+
+<button onclick="S()">ابدأ الامتحان</button>
+</div>
+
+
+<!-- صفحة الامتحان -->
+<div class="page" id="quizPage">
+
+<h3 id="qc"></h3>
+
+<div class="bar-container"><div id="pb"></div></div>
+<div class="bar-container"><div id="tpb"></div></div>
+
+<p id="q"></p>
+
+<div id="options">
+<div class="option" id="o1" onclick="sel(0)"></div>
+<div class="option" id="o2" onclick="sel(1)"></div>
+<div class="option" id="o3" onclick="sel(2)"></div>
+<div class="option" id="o4" onclick="sel(3)"></div>
+</div>
+
+<div class="nav-buttons">
+<button onclick="prv()">السابق</button>
+<button onclick="nxt()">التالي</button>
+</div>
+
+<button onclick="end()">إنهاء الامتحان</button>
+
+<p>الوقت المتبقي: <span id="t">20:00</span></p>
+
+<span id="g" style="display:none;"></span>
+
+</div>
+
+
+<!-- صفحة النتيجة -->
+<div class="page" id="resultPage">
+<div class="result-box">
+<h1>انتهى الامتحان!</h1>
+<h4>أهلاً بك <span id="n"></span></h4>
+<h4>درجتك هي: <span id="fs"></span> من <span id="tq"></span></h4>
+
+<div id="dr" style="text-align:right;margin-top:20px;"></div>
+
+<button onclick="location.reload()">العودة للبداية</button>
+</div>
+</div>
+
+</div>
+
+
+<script>
+
+let questionsByGrade = {
+  stsec1: [
+    { 
+      q: "طويل النجاد رفيع العماد - كثير الرماد إذا ما شتا", 
+      o: ["صفة", "موصوف", "نسبة", ""], 
+      a: "صفة"
+    },
+    { 
+      q: "وجدت فيك بنت عدنان دارا - ذكرتها بدواة الأعراب", 
+      o: ["صفة", "موصوف", "نسبة", ""], 
+      a: "موصوف"
+    },
+    { 
+      q: "الضاربين بكل أبيض صارم - والطاعنين مجامع الأضغان", 
+      o: ["صفة", "موصوف", "نسبة", ""], 
+      a: "موصوف"
+    },
+    { 
+      q: "المجد بين ثوبيك - والكرم ملء برديك", 
+      o: ["صفة", "موصوف", "نسبة", ""], 
+      a: "نسبة"
+    },
+    { 
+      q: "تقول العرب: فلانة بعيدة مهوى القرط", 
+      o: ["صفة", "موصوف", "نسبة", ""], 
+      a: "صفة"
+    }
+  ]
+};
+
+
+let qz=[],ans=[],i=0,t;
+
+function S(){
+let name=document.getElementById("studentName").value.trim();
+if(name===""){alert("من فضلك اكتب اسمك");return;}
+
+if(localStorage.getItem("done_"+name)==="finished"){
+alert("لقد أكملت الاختبار بالفعل");return;
+}
+
+localStorage.setItem("done_"+name,"started");
+
+let grade=document.getElementById("studentGrade").value;
+qz=questionsByGrade[grade];
+
+document.getElementById("n").innerText=name;
+document.getElementById("g").innerText=grade;
+
+document.getElementById("startPage").classList.remove("active");
+document.getElementById("quizPage").classList.add("active");
+
+i=0;ans=[];
+showQuestion();
+startTimer();
+}
+
+function showQuestion(){
+let q=qz[i];
+document.getElementById("q").innerText=q.q;
+document.getElementById("qc").innerText="السؤال "+(i+1)+" من "+qz.length;
+
+for(let j=0;j<4;j++){
+let el=document.getElementById("o"+(j+1));
+el.innerText=q.o[j];
+el.classList.remove("selected");
+if(ans[i]===q.o[j])el.classList.add("selected");
+}
+
+document.getElementById("pb").style.width=((i+1)/qz.length*100)+"%";
+}
+
+function sel(idx){
+ans[i]=qz[i].o[idx];
+for(let j=1;j<=4;j++)
+document.getElementById("o"+j).classList.remove("selected");
+document.getElementById("o"+(idx+1)).classList.add("selected");
+}
+
+function nxt(){if(i<qz.length-1){i++;showQuestion();}}
+function prv(){if(i>0){i--;showQuestion();}}
+
+function startTimer(){
+let total=20*60;
+let time=total;
+
+t=setInterval(function(){
+let m=Math.floor(time/60);
+let s=time%60;
+if(s<10)s="0"+s;
+document.getElementById("t").innerText=m+":"+s;
+
+document.getElementById("tpb").style.width=((total-time)/total*100)+"%";
+
+if(time<=0){clearInterval(t);end();}
+time--;
+},1000);
+}
+
+function end(){
+clearInterval(t);
+
+document.getElementById("quizPage").classList.remove("active");
+document.getElementById("resultPage").classList.add("active");
+
+let score=0,r="<ul>";
+for(let x=0;x<qz.length;x++){
+let ua=ans[x]||"لم تجب";
+let ca=qz[x].a;
+let ok=(ua===ca);
+if(ok)score++;
+r+=`<li>${ok?"☑":"✖"} سؤال ${x+1}: ${ua} - الإجابة الصحيحة: ${ca}</li>`;
+}
+r+="</ul>";
+
+document.getElementById("fs").innerText=score;
+document.getElementById("tq").innerText=qz.length;
+document.getElementById("dr").innerHTML=r;
+
+let name=document.getElementById("n").innerText;
+let grade=document.getElementById("g").innerText;
+
+localStorage.setItem("done_"+name,"finished");
+
+sendToGoogleForm(name,grade,score);
+}
+
+/* ✅ إرسال النتيجة إلى Google Form */
+function sendToGoogleForm(name, grade, score){
+
+let formURL="https://docs.google.com/forms/d/e/1FAIpQLSdZYAOUIZDxylTQygJNRL-YoLQpq0360IY0cQ8F2Gx_Tag9xw/formResponse";
+
+let form=document.createElement("form");
+form.method="POST";
+form.action=formURL;
+form.target="hidden_iframe";
+
+form.innerHTML=`
+<input name="entry.1700652289" value="${name}">
+<input name="entry.982489865" value="${grade}">
+<input name="entry.619258351" value="${score}">
+`;
+
+document.body.appendChild(form);
+
+let iframe=document.createElement("iframe");
+iframe.name="hidden_iframe";
+iframe.style.display="none";
+document.body.appendChild(iframe);
+
+form.submit();
+
+document.body.removeChild(form);
+
+alert("تم إرسال درجتك بنجاح");
+}
+
+</script>
+
+</body>
+</html>
